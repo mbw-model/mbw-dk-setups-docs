@@ -48,6 +48,17 @@ p.src { font-size: 0.75rem; opacity: 0.75; margin-top: 0.2rem; }
 .chart .pbed { fill: #c9b99a; stroke: #8b7355; stroke-width: 0.8; }
 .chart .phair { stroke: #e07b39; stroke-width: 1; }
 .legend i.dash { background: none; border-top: 2px dashed #1f78b4; height: 0; }
+#profile .panim { font-size: 0.8rem; margin-top: 0.4rem; }
+#profile .panim summary { font-weight: 600; cursor: pointer; }
+#profile .prow { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: center; margin: 0.35rem 0; }
+#profile .prow input, #profile .prow select { font: inherit; font-size: 0.78rem; }
+#profile .prow button { border: 1px solid #1d6e86; background: #fff; color: #1d6e86; border-radius: 3px; cursor: pointer; padding: 0.15rem 0.4rem; font-size: 0.78rem; }
+#profile .pbar { margin-top: 0.3rem; }
+#profile .pbar .mgrad { height: 10px; border-radius: 2px; }
+#profile .pbar .mlim { display: flex; justify-content: space-between; font-size: 0.78rem; }
+.chart .pbrush { fill: #e07b39; fill-opacity: 0.15; stroke: #e07b39; stroke-width: 0.6; }
+.chart .phit { cursor: crosshair; }
+.chart .pdt { text-anchor: end; font-weight: 600; }
 /* map layers (site/maps.js) */
 #maps select { width: 100%; padding: 0.2rem; font: inherit; }
 #maps .maprun { font-size: 0.8rem; color: #4a5a6a; margin: 0.2rem 0 0.4rem; }
