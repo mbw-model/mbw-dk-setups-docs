@@ -183,7 +183,7 @@ function openProfile(s, branch, box, want) {
       <div class="pchart"></div><div class="pbar"></div><p class="preadout">Move the mouse over the profile to see the place on the map; drag across it to zoom to that part of the river, double click for the whole river.</p>
       <details class="panim" open><summary>Animation</summary>
         <div class="prow"><label>from <input type="datetime-local" class="pfrom"></label><label>to <input type="datetime-local" class="pto"></label></div>
-        <div class="prow"><button class="psurge" title="Two days before to one day after the highest level at the mouth">Surge at the mouth (${esc(isoMin(hours(tm)).replace("T", " "))})</button></div>
+        <div class="prow"><button class="psurge" title="Two days before to one day after the highest level at the mouth (the level anomaly shows a surge best)">Surge at the mouth (${esc(isoMin(hours(tm)).replace("T", " "))})</button></div>
         <div class="prow"><label>step <select class="pstep">${opt([[1, "1 h"], [2, "2 h"], [3, "3 h"], [6, "6 h"]], 1)}</select></label>
           <label>speed <select class="pfps">${opt([[5, "5 frames/s"], [10, "10 frames/s"], [20, "20 frames/s"], [30, "30 frames/s"]], 10)}</select></label>
           <label>trail <select class="ptrail">${opt([[0, "none"], [3, "3 frames"], [6, "6 frames"], [12, "12 frames"]], 6)}</select></label></div>
@@ -201,7 +201,6 @@ function openProfile(s, branch, box, want) {
     to.addEventListener("change", () => { st.anim.to = clampT(toIndex(to.value)); if (st.anim.to <= st.anim.from) st.anim.from = clampT(st.anim.to - 24); showPeriod(); });
     q(".psurge").addEventListener("click", () => {
       st.anim.from = Math.max(tm - 48, 0); st.anim.to = Math.min(tm + 24, nt - 1); showPeriod();
-      if (st.variable === "level" || st.variable === "depth") { st.variable = "anomaly"; sel.value = "anomaly"; }
       st.t = st.anim.from; slider.value = st.t; drawProfile(box);
     });
     q(".pstep").addEventListener("change", e => { st.anim.step = +e.target.value; });
@@ -235,7 +234,7 @@ function stopAnimation(st) {
 // the profile as SVG text; standalone adds the styles (for the video)
 const PROFILE_STYLE = `text{font:9px sans-serif;fill:#0b1f4d}.ct{font-size:10px;font-weight:600}.yl{text-anchor:end}.xl{text-anchor:middle}
 .grid{stroke:#dfeff4;stroke-width:1}.pjoin{stroke:#8a96a3;stroke-width:.8;stroke-dasharray:2 2}.pjl{font-size:7px;fill:#4a5a6a}
-.pbed{fill:#c9b99a;stroke:#8b7355;stroke-width:.8}.phair{stroke:#e07b39;stroke-width:1}.pdt{text-anchor:end;font-weight:600}.zero{stroke:#7f8c99;stroke-width:1;stroke-dasharray:3 2}`;
+.pbed{fill:#c9b99a;stroke:#8b7355;stroke-width:.8}.pwater{fill:#7fb8e0;fill-opacity:.55;stroke:none}.phair{stroke:#e07b39;stroke-width:1}.pdt{text-anchor:end;font-weight:600}.zero{stroke:#7f8c99;stroke-width:1;stroke-dasharray:3 2}`;
 const PW = 340, PH = 230, PL = 44, PR = 8, PT = 26, PB = 34;
 function profileSVG(st, t, standalone = false) {
   const v = profileVars[st.variable], base = v.base, g = profileGeometry(st, base);
@@ -263,6 +262,21 @@ function profileSVG(st, t, standalone = false) {
   if (st.variable === "level")
     svg += `<path d="${line(g.bed)}L${X(x1).toFixed(1)},${PH - PB}L${X(x0).toFixed(1)},${PH - PB}Z" class="pbed"/>`;
   if (!standalone) svg += `<rect class="pbrush" x="0" y="${PT}" width="0" height="${PH - PT - PB}" visibility="hidden"/>`;
+  // the water: between the bed and the surface (level), down to zero (depth, discharge)
+  const floor = st.variable === "level" ? g.bed : st.variable === "anomaly" ? null : g.x.map(() => 0);
+  if (floor) {
+    let k = i0;
+    while (k <= i1) {   // one polygon per stretch with values
+      while (k <= i1 && !isFinite(vals[k])) k++;
+      const a = k;
+      while (k <= i1 && isFinite(vals[k])) k++;
+      if (k - a < 2) continue;
+      let d = "";
+      for (let i = a; i < k; i++) d += (i === a ? "M" : "L") + X(g.x[i]).toFixed(1) + "," + Y(Math.max(vals[i], floor[i])).toFixed(1);
+      for (let i = k - 1; i >= a; i--) d += "L" + X(g.x[i]).toFixed(1) + "," + Y(Math.max(floor[i], lo)).toFixed(1);
+      svg += `<path d="${d}Z" class="pwater"/>`;
+    }
+  }
   svg += `<path d="${line(mx)}" fill="none" stroke="#1f78b4" stroke-width="1" stroke-dasharray="4 3"/>`;
   // the trail: the frames before, fading
   const n = st.anim.trail;
@@ -306,7 +320,7 @@ function drawProfile(box) {
   const c = box.querySelector(".pchart");
   c.innerHTML = svg + `<div class="legend"><span><i style="background:#1f78b4"></i>at the time shown</span>`
     + (st.anim.trail ? `<span><i style="background:#e07b39"></i>the ${st.anim.trail} frames before (fading)</span>` : "")
-    + `<span><i class="dash"></i>maximum over the run</span>${st.variable === "level" ? '<span><i style="background:#c9b99a"></i>bed</span>' : ""}</div>`;
+    + (st.variable !== "anomaly" ? `<span><i style="background:#7fb8e0"></i>water</span>` : "") + `<span><i class="dash"></i>maximum over the run</span>${st.variable === "level" ? '<span><i style="background:#c9b99a"></i>bed</span>' : ""}</div>`;
   colourRiver(st, vals, g, rg);
   const digits = Math.abs(rg.value[1] - rg.value[0]) < 5 ? 2 : 1;
   box.querySelector(".pbar").innerHTML = `<div class="mgrad" style="background:linear-gradient(to right,${colourMaps[v.cmap].join(",")})"></div>
