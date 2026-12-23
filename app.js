@@ -53,6 +53,7 @@ function overview() {
   shown = null;
   outline(null);
   clearModelMap();
+  clearProfile();
   pointLayer.clearLayers();
   riverLayer.clearLayers();
   map.fitBounds(all, { padding: [20, 20] });
@@ -66,6 +67,7 @@ function show(s) {
   shown = s;
   outline(s);
   clearModelMap();
+  clearProfile();
   map.flyToBounds(bounds(s), { padding: [20, 20], duration: 1.2 });
   pointLayer.clearLayers();
   riverLayer.clearLayers();
@@ -82,14 +84,18 @@ function show(s) {
   panel.innerHTML = `<button class="back">← All setups</button><h2>${esc(s.title)}</h2>
     <span class="status ${statusClass(s)}">${esc(s.status)}</span><p>${esc(s.summary || "")}</p>
     ${s.maps ? '<div id="maps"></div>' : ""}
-    ${s.rivers ? `<label class="rivers-toggle"><input type="checkbox" ${showRivers ? "checked" : ""}> River network (mbw-network: branches, nodes, weirs, lateral inflows)</label>` : ""}
+    ${s.rivers ? `<label class="rivers-toggle"><input type="checkbox" ${showRivers ? "checked" : ""}> River network (mbw-network: branches, nodes, weirs, lateral inflows)${s.profiles ? "; click a branch for the long profile of its river" : ""}</label>` : ""}
+    ${s.profiles ? '<div id="profile"></div>' : ""}
     ${pts ? "<h3>Stations and places</h3><ul>" + pts + "</ul>" : ""}<div id="chart"></div>${figs}`;
   if (s.maps) initModelMaps(s, panel.querySelector("#maps"), wantMap);
   wantMap = null;
+  if (wantProfile && s.profiles) openProfile(s, wantProfile[0], panel.querySelector("#profile"), wantProfile);
+  wantProfile = null;
   const rt = panel.querySelector(".rivers-toggle input");
   if (rt) rt.addEventListener("change", () => {
     showRivers = rt.checked;
     showRivers ? riverLayer.addTo(map) : riverLayer.remove();
+    if (!showRivers) clearProfile();
   });
   panel.querySelector(".back").addEventListener("click", overview);
   panel.querySelectorAll("a[data-p]").forEach(a => a.addEventListener("click", e => {
@@ -123,7 +129,11 @@ function loadRivers(s) {
     L.geoJSON(gj, {
       filter: f => f.properties.kind === "branch",
       style: { color: "#1f78b4", weight: 3, opacity: 0.9 },
-      onEachFeature: (f, l) => l.bindPopup(riverPopup(f.properties)).bindTooltip(f.properties.name, { sticky: true }),
+      onEachFeature: (f, l) => {
+        l.bindTooltip(f.properties.name + (s.profiles ? " (click: long profile)" : ""), { sticky: true });
+        if (s.profiles) l.on("click", () => openProfile(s, f.properties.name, panel.querySelector("#profile")));
+        else l.bindPopup(riverPopup(f.properties));
+      },
     }).addTo(riverLayer);
     const order = { tributary: 0, node: 1, link: 2 };
     const pts = gj.features.filter(f => f.properties.kind !== "branch").sort((a, b) => order[a.properties.kind] - order[b.properties.kind]);
@@ -146,6 +156,8 @@ const [startName, startSeries, startFilter] = location.hash.slice(1).split("/");
 const start = setups.find(s => s.name === startName);
 // #name/map:layer:time opens a setup with that map layer at that time (index of the field)
 let wantMap = startSeries && startSeries.startsWith("map:") ? startSeries.slice(4).split(":") : null;
+// #name/profile:branch:variable:time opens a setup with the long profile of that branch's river
+let wantProfile = startSeries && startSeries.startsWith("profile:") ? startSeries.slice(8).split(":") : null;
 // A time series as an SVG line chart in the panel (no library): observed and, once there, model.
 const lineColours = ["#0b1f4d", "#e07b39", "#1d6e86", "#9b59b6", "#3a9d5d", "#c0392b"];
 // Low-pass filter for hourly series: Godin's filter (running means over 24, 24 and 25 hours),

@@ -36,6 +36,18 @@ p.src { font-size: 0.75rem; opacity: 0.75; margin-top: 0.2rem; }
 /* SPDX-License-Identifier: EUPL-1.2 */
 
 .rivers-toggle { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.85rem; margin: 0.5rem 0; }
+/* long profiles (site/profiles.js) */
+#profile h3 { margin-top: 0.8rem; }
+#profile select { width: 100%; padding: 0.2rem; font: inherit; }
+#profile .mtime { display: flex; align-items: center; gap: 0.4rem; margin: 0.4rem 0; font-size: 0.8rem; }
+#profile .mtime input { flex: 1; }
+#profile .mtime button { width: 2rem; border: 1px solid #1d6e86; background: #fff; color: #1d6e86; border-radius: 3px; cursor: pointer; }
+#profile .maprun, #profile .preadout { font-size: 0.8rem; color: #4a5a6a; margin: 0.2rem 0 0.4rem; }
+.chart .pjoin { stroke: #8a96a3; stroke-width: 0.8; stroke-dasharray: 2 2; }
+.chart .pjl { font-size: 7px; fill: #4a5a6a; }
+.chart .pbed { fill: #c9b99a; stroke: #8b7355; stroke-width: 0.8; }
+.chart .phair { stroke: #e07b39; stroke-width: 1; }
+.legend i.dash { background: none; border-top: 2px dashed #1f78b4; height: 0; }
 /* map layers (site/maps.js) */
 #maps select { width: 100%; padding: 0.2rem; font: inherit; }
 #maps .maprun { font-size: 0.8rem; color: #4a5a6a; margin: 0.2rem 0 0.4rem; }
