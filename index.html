@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MBW setups for Danish waters</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="mbw_logo.png" alt="MBW logo" class="logo">
+  <div>
+    <h1>MBW setups for Danish waters</h1>
+    <p>Rivers, fjords and the sea: real setups built from open data with the same tools.
+       Click a setup on the map or in the list.</p>
+  </div>
+</header>
+<main>
+  <aside id="panel"></aside>
+  <div id="map"></div>
+</main>
+<script id="setups" type="application/json">[{"order": 1, "title": "Vejle \u00c5, Grejs \u00c5 and Vejle Fjord", "status": "being built", "bbox": [9.2, 55.6, 10.05, 55.85], "summary": "Two rivers through the town of Vejle into a narrow fjord. The rivers are a 2DV network built from terrain data and river lines (mbw-network), coupled to a 3D model of the fjord. The event: the flood of February 2020 (storms Ciara and Dennis), when Vejle \u00c5 at Haraldsk\u00e6r peaked at 16.7 m\u00b3/s.\n", "points": [{"name": "Vejle \u00c5, Haraldsk\u00e6r (discharge)", "lon": 9.4384, "lat": 55.7015, "kind": "river gauge"}, {"name": "Grejs \u00c5, Grejsdalens Planteskole (discharge)", "lon": 9.5228, "lat": 55.7574, "kind": "river gauge"}, {"name": "Vejle Havn (sea level)", "lon": 9.5431, "lat": 55.7071, "kind": "tide gauge"}, {"name": "Juelsminde Havn (sea level)", "lon": 10.0163, "lat": 55.7156, "kind": "tide gauge"}, {"name": "Vejle Fjord ydre (buoy)", "lon": 9.8824, "lat": 55.6484, "kind": "buoy"}], "name": "vejle", "figures": []}, {"order": 2, "title": "Guden\u00e5 and Randers Fjord", "status": "planned", "bbox": [9.3, 55.85, 10.45, 56.65], "summary": "Denmark's longest river, through a chain of lakes and the reservoir at Tange, into the long estuary Randers Fjord: lakes as wide branches, the dam as a structure, salt intrusion.\n", "points": [{"name": "Tange (dam)", "lon": 9.597, "lat": 56.358, "kind": "structure"}, {"name": "Randers", "lon": 10.036, "lat": 56.461, "kind": "town"}], "name": "gudenaa", "figures": []}, {"order": 3, "title": "Skjern \u00c5 and Ringk\u00f8bing Fjord", "status": "planned", "bbox": [8.05, 55.75, 9.45, 56.2], "summary": "Denmark's largest river by discharge, through a restored delta into the shallow lagoon Ringk\u00f8bing Fjord; the sluice at Hvide Sande to the North Sea sets the lagoon's salinity.\n", "points": [{"name": "Hvide Sande (sluice)", "lon": 8.13, "lat": 56.001, "kind": "structure"}, {"name": "Skjern", "lon": 8.497, "lat": 55.95, "kind": "town"}], "name": "skjern", "figures": []}, {"order": 4, "title": "Limfjorden", "status": "planned", "bbox": [8.15, 56.45, 10.35, 57.15], "summary": "A sound from the North Sea to the Kattegat with broad basins, narrows and many rivers: several river networks feeding one 3D model.\n", "points": [{"name": "Thybor\u00f8n", "lon": 8.22, "lat": 56.7, "kind": "town"}, {"name": "Aalborg", "lon": 9.921, "lat": 57.048, "kind": "town"}], "name": "limfjorden", "figures": []}]</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
+<!-- SPDX-FileCopyrightText: 2026 Bolding & Bruggeman ApS -->
+<!-- SPDX-License-Identifier: EUPL-1.2 -->

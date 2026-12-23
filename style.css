@@ -1,0 +1,24 @@
+/* MBW's colours (as the MBW site's mbw.css) */
+:root { --navy: #0b1f4d; --blue: #1d6e86; --cyan: #4f9fb3; --mist: #a9dcea; --paper: #eef9fc; --sun: #ffd95a; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Inter, "Segoe UI", system-ui, sans-serif; color: var(--navy); height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 1.2rem; padding: 0.6rem 1.2rem; color: white;
+         background: linear-gradient(90deg, #3b3f8f, #0f4b5e); border-bottom: 3px solid var(--sun); }
+header .logo { height: 64px; }
+header h1 { margin: 0; font-size: 1.5rem; }
+header p { margin: 0.2rem 0 0; opacity: 0.9; }
+main { flex: 1; display: flex; min-height: 0; }
+#panel { width: 380px; overflow-y: auto; padding: 1rem; background: var(--paper); border-right: 1px solid var(--mist); }
+#map { flex: 1; }
+.setup { padding: 0.7rem 0.8rem; margin-bottom: 0.6rem; background: white; border-left: 4px solid var(--cyan); cursor: pointer; border-radius: 2px; }
+.setup:hover { border-left-color: var(--blue); background: #f7fcfe; }
+.setup h3 { margin: 0 0 0.2rem; font-size: 1.02rem; }
+.status { display: inline-block; font-size: 0.75rem; padding: 0.05rem 0.45rem; border-radius: 9px; background: var(--mist); }
+.status.built, .status.being { background: var(--sun); }
+#panel h2 { margin-top: 0; }
+#panel img { width: 100%; margin: 0.4rem 0; border: 1px solid var(--mist); }
+#panel ul { padding-left: 1.1rem; }
+button.back { background: var(--blue); color: white; border: 0; padding: 0.35rem 0.8rem; cursor: pointer; border-radius: 2px; margin-bottom: 0.8rem; }
+@media (max-width: 800px) { main { flex-direction: column-reverse; } #panel { width: auto; height: 45vh; } }
+/* SPDX-FileCopyrightText: 2026 Bolding & Bruggeman ApS */
+/* SPDX-License-Identifier: EUPL-1.2 */
