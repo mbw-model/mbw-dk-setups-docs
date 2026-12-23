@@ -232,7 +232,7 @@ function stopAnimation(st) {
 }
 
 // the profile as SVG text; standalone adds the styles (for the video)
-const PROFILE_STYLE = `text{font:9px sans-serif;fill:#0b1f4d}.ct{font-size:10px;font-weight:600}.yl{text-anchor:end}.xl{text-anchor:middle}
+const PROFILE_STYLE = `text{font:9px Inter,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;fill:#0b1f4d}.ct{font-size:10px;font-weight:600}.yl{text-anchor:end}.xl{text-anchor:middle}
 .grid{stroke:#dfeff4;stroke-width:1}.pjoin{stroke:#8a96a3;stroke-width:.8;stroke-dasharray:2 2}.pjl{font-size:7px;fill:#4a5a6a}
 .pbed{fill:#c9b99a;stroke:#8b7355;stroke-width:.8}.pwater{fill:#7fb8e0;fill-opacity:.55;stroke:none}.phair{stroke:#e07b39;stroke-width:1}.pdt{text-anchor:end;font-weight:600}.zero{stroke:#7f8c99;stroke-width:1;stroke-dasharray:3 2}`;
 const PW = 340, PH = 230, PL = 44, PR = 8, PT = 26, PB = 34;

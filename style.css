@@ -36,6 +36,9 @@ p.src { font-size: 0.75rem; opacity: 0.75; margin-top: 0.2rem; }
 /* SPDX-License-Identifier: EUPL-1.2 */
 
 .rivers-toggle { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.85rem; margin: 0.5rem 0; }
+/* dates in the animations: fixed-width digits and box, so nothing moves while they change */
+.mtime span, .pdate { font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; min-width: 9.6em; text-align: right; }
+svg.chart .pdt, svg.chart text { font-variant-numeric: tabular-nums; }
 /* long profiles (site/profiles.js) */
 #profile h3 { margin-top: 0.8rem; }
 #profile select { width: 100%; padding: 0.2rem; font: inherit; }
