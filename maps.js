@@ -25,21 +25,29 @@ const FieldLayer = L.Layer.extend({
   initialize(grid, ncell) { this.grid = grid; this.ncell = ncell; this.values = null; this.colours = null; this.opacity = 0.85; },
   onAdd(map) {
     this.map = map;
-    this.canvas = L.DomUtil.create("canvas", "field-layer");
+    this.canvas = L.DomUtil.create("canvas", "field-layer leaflet-zoom-animated");
     // below the setups' outlines and the stations (overlayPane, z-index 400), and not catching clicks
     const pane = map.getPane("fields") || map.createPane("fields");
     pane.style.zIndex = 350; pane.style.pointerEvents = "none";
     pane.appendChild(this.canvas);
     map.on("moveend zoomend resize viewreset", this.redraw, this);
-    map.on("zoomstart", this.hide, this);
+    // during a zoom (mouse wheel, buttons, double click) the drawn field is scaled with the map
+    // and redrawn sharp at the end
+    if (map._zoomAnimated) map.on("zoomanim", this.animate, this); else map.on("zoomstart", this.hide, this);
     this.redraw();
   },
   onRemove(map) {
     map.off("moveend zoomend resize viewreset", this.redraw, this);
+    map.off("zoomanim", this.animate, this);
     map.off("zoomstart", this.hide, this);
     this.canvas.remove();
   },
   hide() { this.canvas.style.display = "none"; },
+  animate(e) {
+    if (!this.topLeft) return;
+    const scale = this.map.getZoomScale(e.zoom), offset = this.map._latLngToNewLayerPoint(this.topLeft, e.zoom, e.center);
+    L.DomUtil.setTransform(this.canvas, offset, scale);
+  },
   set(values, colours) { this.values = values; this.colours = colours; this.redraw(); },
   redraw() {
     if (!this.map) return;
@@ -47,6 +55,7 @@ const FieldLayer = L.Layer.extend({
     c.style.display = "";
     c.width = size.x; c.height = size.y;
     L.DomUtil.setPosition(c, map.containerPointToLayerPoint([0, 0]));
+    this.topLeft = map.containerPointToLatLng([0, 0]);
     const ctx = c.getContext("2d");
     ctx.globalAlpha = this.opacity;
     ctx.lineWidth = 0.7;

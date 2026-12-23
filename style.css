@@ -44,3 +44,4 @@ p.src { font-size: 0.75rem; opacity: 0.75; margin-top: 0.2rem; }
 #maps .mgrad { height: 10px; border-radius: 2px; }
 #maps .mlim { display: flex; justify-content: space-between; font-size: 0.78rem; }
 #maps .mopacity { font-size: 0.8rem; display: flex; align-items: center; gap: 0.4rem; margin-top: 0.3rem; }
+.reset-view a { font-size: 18px; line-height: 30px; text-decoration: none; color: #0b1f4d; }

@@ -3,11 +3,26 @@ const setups = JSON.parse(document.getElementById("setups").textContent);
 // a point's series: one file or a list of files (one chart each)
 for (const s of setups) for (const p of s.points || []) if (p.series && !Array.isArray(p.series)) p.series = [p.series];
 const key = p => p.series[0].replace(/\.json$/, "");
-const map = L.map("map");
+// zoom: mouse wheel (smooth), +/- buttons, double click, shift + drag a box; ⟲ resets the view
+const map = L.map("map", { scrollWheelZoom: true, wheelPxPerZoomLevel: 90, zoomSnap: 0.25, zoomDelta: 0.5, boxZoom: true });
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 }).addTo(map);
 const panel = document.getElementById("panel");
+// reset button under the zoom buttons: back to the setup shown (or to all of Denmark)
+const Reset = L.Control.extend({
+  options: { position: "topleft" },
+  onAdd() {
+    const box = L.DomUtil.create("div", "leaflet-bar reset-view");
+    const a = L.DomUtil.create("a", "", box);
+    a.href = "#"; a.title = "Reset the view"; a.setAttribute("role", "button"); a.textContent = "⟲";
+    L.DomEvent.disableClickPropagation(box);
+    L.DomEvent.on(a, "click", e => { L.DomEvent.preventDefault(e); resetView(); });
+    return box;
+  },
+});
+new Reset().addTo(map);
+function resetView() { shown ? map.flyToBounds(bounds(shown), { padding: [20, 20], duration: 0.8 }) : map.flyToBounds(all, { padding: [20, 20], duration: 0.8 }); }
 const colours = { "being built": "#1d6e86", "built": "#0b1f4d", "planned": "#4f9fb3" };
 const bounds = s => [[s.bbox[1], s.bbox[0]], [s.bbox[3], s.bbox[2]]];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
