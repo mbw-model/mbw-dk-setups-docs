@@ -1,0 +1,75 @@
+{
+ "run": "MBW coarse (400 m, 10 layers)",
+ "note": "daily snapshots at 00:00 UTC",
+ "crs": "EPSG:25832",
+ "start": "2020-01-01T00:00",
+ "step_minutes": 1440.0,
+ "ncell": 2316,
+ "grid": "grid.bin",
+ "layers": [
+  {
+   "name": "sst",
+   "title": "Surface temperature",
+   "unit": "\u00b0C",
+   "file": "sst.bin",
+   "cmap": "thermal",
+   "vmin": 4.388409,
+   "vmax": 10.713838
+  },
+  {
+   "name": "bottom_temp",
+   "title": "Bottom temperature",
+   "unit": "\u00b0C",
+   "file": "bottom_temp.bin",
+   "cmap": "thermal",
+   "vmin": 4.388409,
+   "vmax": 10.713838
+  },
+  {
+   "name": "sss",
+   "title": "Surface salinity",
+   "unit": "g/kg",
+   "file": "sss.bin",
+   "cmap": "haline",
+   "vmin": 13.626331,
+   "vmax": 31.007163
+  },
+  {
+   "name": "bottom_salt",
+   "title": "Bottom salinity",
+   "unit": "g/kg",
+   "file": "bottom_salt.bin",
+   "cmap": "haline",
+   "vmin": 13.626331,
+   "vmax": 31.007163
+  },
+  {
+   "name": "strat",
+   "title": "Stratification: bottom \u2212 surface salinity",
+   "unit": "g/kg",
+   "file": "strat.bin",
+   "cmap": "delta",
+   "vmin": 0.0,
+   "vmax": 9.397416
+  },
+  {
+   "name": "eta",
+   "title": "Sea level",
+   "unit": "m",
+   "file": "eta.bin",
+   "cmap": "balance",
+   "vmin": -1.223121,
+   "vmax": 1.223121
+  },
+  {
+   "name": "speed",
+   "title": "Surface current speed",
+   "unit": "m/s",
+   "file": "speed.bin",
+   "cmap": "speed",
+   "vmin": 0.0,
+   "vmax": 0.420764
+  }
+ ],
+ "nt": 92
+}

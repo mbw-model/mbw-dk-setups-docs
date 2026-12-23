@@ -34,3 +34,13 @@ p.src { font-size: 0.75rem; opacity: 0.75; margin-top: 0.2rem; }
 @media (max-width: 800px) { main { flex-direction: column-reverse; } #panel { width: auto; height: 45vh; } }
 /* SPDX-FileCopyrightText: 2026 Bolding & Bruggeman ApS */
 /* SPDX-License-Identifier: EUPL-1.2 */
+
+/* map layers (site/maps.js) */
+#maps select { width: 100%; padding: 0.2rem; font: inherit; }
+#maps .maprun { font-size: 0.8rem; color: #4a5a6a; margin: 0.2rem 0 0.4rem; }
+#maps .mtime { display: flex; align-items: center; gap: 0.4rem; margin: 0.4rem 0; font-size: 0.8rem; }
+#maps .mtime input { flex: 1; }
+#maps .mtime button { width: 2rem; border: 1px solid #1d6e86; background: #fff; color: #1d6e86; border-radius: 3px; cursor: pointer; }
+#maps .mgrad { height: 10px; border-radius: 2px; }
+#maps .mlim { display: flex; justify-content: space-between; font-size: 0.78rem; }
+#maps .mopacity { font-size: 0.8rem; display: flex; align-items: center; gap: 0.4rem; margin-top: 0.3rem; }

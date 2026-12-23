@@ -13,16 +13,29 @@ const bounds = s => [[s.bbox[1], s.bbox[0]], [s.bbox[3], s.bbox[2]]];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const statusClass = s => s.status.split(" ")[0];
 let pointLayer = L.layerGroup().addTo(map);
+let shown = null;   // the setup the panel shows
 // All of Denmark (Bornholm included), whatever the setups cover
 const all = L.latLngBounds([[54.55, 8.05], [57.76, 15.20]]);
 
+const outlines = new Map();   // setup -> its rectangle
 for (const s of setups) {
   const r = L.rectangle(bounds(s), { color: colours[s.status] || "#4f9fb3", weight: 2, fillOpacity: 0.12 }).addTo(map);
   r.bindTooltip(s.title, { sticky: true });
-  r.on("click", () => show(s));
+  outlines.set(s, r);
+  r.on("click", () => { if (shown !== s) show(s); });   // inside the setup shown, a click is for its map
 }
 
+// the setup shown: its outline without fill or tooltip (its map layers lie under it)
+function outline(s) {
+  for (const [t, r] of outlines) {
+    r.setStyle({ fillOpacity: t === s ? 0 : 0.12 });
+    if (t === s) r.closeTooltip().unbindTooltip(); else if (!r.getTooltip()) r.bindTooltip(t.title, { sticky: true });
+  }
+}
 function overview() {
+  shown = null;
+  outline(null);
+  clearModelMap();
   pointLayer.clearLayers();
   map.fitBounds(all, { padding: [20, 20] });
   panel.innerHTML = "<h2>Setups</h2>" + setups.map((s, i) =>
@@ -32,10 +45,13 @@ function overview() {
 }
 
 function show(s) {
+  shown = s;
+  outline(s);
+  clearModelMap();
   map.flyToBounds(bounds(s), { padding: [20, 20], duration: 1.2 });
   pointLayer.clearLayers();
   for (const p of s.points || []) {
-    L.circleMarker([p.lat, p.lon], { radius: 6, color: "#0b1f4d", fillColor: "#ffd95a", fillOpacity: 1, weight: 2 })
+    L.circleMarker([p.lat, p.lon], { radius: 6, color: "#0b1f4d", fillColor: "#ffd95a", fillOpacity: 1, weight: 2, bubblingMouseEvents: false })
       .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.kind || "")}${p.series ? "<br><i>time series in the panel</i>" : ""}`)
       .on("click", () => { if (p.series) plotSeries(s, p); })
       .addTo(pointLayer);
@@ -45,7 +61,10 @@ function show(s) {
     ? `<li><a href="#" data-p="${i}">${esc(p.name)}</a></li>` : `<li>${esc(p.name)}</li>`).join("");
   panel.innerHTML = `<button class="back">← All setups</button><h2>${esc(s.title)}</h2>
     <span class="status ${statusClass(s)}">${esc(s.status)}</span><p>${esc(s.summary || "")}</p>
+    ${s.maps ? '<div id="maps"></div>' : ""}
     ${pts ? "<h3>Stations and places</h3><ul>" + pts + "</ul>" : ""}<div id="chart"></div>${figs}`;
+  if (s.maps) initModelMaps(s, panel.querySelector("#maps"), wantMap);
+  wantMap = null;
   panel.querySelector(".back").addEventListener("click", overview);
   panel.querySelectorAll("a[data-p]").forEach(a => a.addEventListener("click", e => {
     e.preventDefault(); plotSeries(s, s.points[+a.dataset.p]); }));
@@ -55,6 +74,8 @@ function show(s) {
 // #name opens a setup, #name/series opens it with that station's time series (series file without .json)
 const [startName, startSeries, startFilter] = location.hash.slice(1).split("/");
 const start = setups.find(s => s.name === startName);
+// #name/map:layer:time opens a setup with that map layer at that time (index of the field)
+let wantMap = startSeries && startSeries.startsWith("map:") ? startSeries.slice(4).split(":") : null;
 // A time series as an SVG line chart in the panel (no library): observed and, once there, model.
 const lineColours = ["#0b1f4d", "#e07b39", "#1d6e86", "#9b59b6", "#3a9d5d", "#c0392b"];
 // Low-pass filter for hourly series: Godin's filter (running means over 24, 24 and 25 hours),
