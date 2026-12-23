@@ -56,7 +56,7 @@ function show(s) {
 const [startName, startSeries] = location.hash.slice(1).split("/");
 const start = setups.find(s => s.name === startName);
 // A time series as an SVG line chart in the panel (no library): observed and, once there, model.
-const lineColours = ["#0b1f4d", "#e07b39", "#1d6e86", "#9b59b6"];
+const lineColours = ["#0b1f4d", "#e07b39", "#1d6e86", "#9b59b6", "#3a9d5d", "#c0392b"];
 async function plotSeries(s, p) {
   history.replaceState(null, "", "#" + s.name + "/" + key(p));
   const box = document.getElementById("chart");
@@ -87,11 +87,12 @@ function chart(d) {
   d.series.forEach((x, j) => {
     let path = "", pen = false;
     x.values.forEach((v, i) => { if (v === null) { pen = false; return; } path += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); pen = true; });
-    svg += `<path d="${path}" fill="none" stroke="${lineColours[j % 4]}" stroke-width="1.2"/>`;
-    svg += `<text x="${W - R - 4}" y="${T + 12 + 12 * j}" class="lg" fill="${lineColours[j % 4]}">${esc(x.label)}</text>`;
+    svg += `<path d="${path}" fill="none" stroke="${lineColours[j % lineColours.length]}" stroke-width="1.2"/>`;
   });
   svg += "</svg>";
-  return svg + `<p class="src">${esc(d.source)}</p>`;
+  const legend = d.series.map((x, j) =>
+    `<span><i style="background:${lineColours[j % lineColours.length]}"></i>${esc(x.label)}</span>`).join("");
+  return svg + `<div class="legend">${legend}</div><p class="src">${esc(d.source)}</p>`;
 }
 
 overview();
