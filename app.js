@@ -1,5 +1,8 @@
 // The setups on a map: all of them at first; clicking one zooms to it and shows its page.
 const setups = JSON.parse(document.getElementById("setups").textContent);
+// a point's series: one file or a list of files (one chart each)
+for (const s of setups) for (const p of s.points || []) if (p.series && !Array.isArray(p.series)) p.series = [p.series];
+const key = p => p.series[0].replace(/\.json$/, "");
 const map = L.map("map");
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -55,13 +58,20 @@ const start = setups.find(s => s.name === startName);
 // A time series as an SVG line chart in the panel (no library): observed and, once there, model.
 const lineColours = ["#0b1f4d", "#e07b39", "#1d6e86", "#9b59b6"];
 async function plotSeries(s, p) {
-  history.replaceState(null, "", "#" + s.name + "/" + p.series.replace(/\.json$/, ""));
+  history.replaceState(null, "", "#" + s.name + "/" + key(p));
   const box = document.getElementById("chart");
   if (!box) return;
   box.innerHTML = "<p>Loading…</p>";
-  let d;
-  try { d = await (await fetch(`setups/${s.name}/series/${p.series}`)).json(); }
-  catch (e) { box.innerHTML = "<p>The time series could not be loaded.</p>"; return; }
+  let html = "";
+  for (const file of p.series) {
+    try { html += chart(await (await fetch(`setups/${s.name}/series/${file}`)).json()); }
+    catch (e) { html += "<p>The time series could not be loaded.</p>"; }
+  }
+  box.innerHTML = html;
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function chart(d) {
   const W = 340, H = 210, L = 44, R = 8, T = 26, B = 34;
   const n = d.series[0].values.length, t0 = Date.parse(d.start + "Z"), dt = d.step_minutes * 60000;
   const all = d.series.flatMap(x => x.values).filter(v => v !== null);
@@ -81,14 +91,13 @@ async function plotSeries(s, p) {
     svg += `<text x="${W - R - 4}" y="${T + 12 + 12 * j}" class="lg" fill="${lineColours[j % 4]}">${esc(x.label)}</text>`;
   });
   svg += "</svg>";
-  box.innerHTML = svg + `<p class="src">${esc(d.source)}</p>`;
-  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  return svg + `<p class="src">${esc(d.source)}</p>`;
 }
 
 overview();
 if (start) {
   show(start);
-  const p = (start.points || []).find(p => p.series && p.series.replace(/\.json$/, "") === startSeries);
+  const p = (start.points || []).find(p => p.series && key(p) === startSeries);
   if (p) plotSeries(start, p);
 }
 // SPDX-FileCopyrightText: 2026 Bolding & Bruggeman ApS
