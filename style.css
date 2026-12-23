@@ -25,6 +25,9 @@ svg.chart text { font-size: 9px; fill: var(--navy); }
 svg.chart .ct { font-size: 10px; font-weight: 600; }
 svg.chart .yl { text-anchor: end; }
 svg.chart .xl { text-anchor: middle; }
+svg.chart .zero { stroke: #7f8c99; stroke-width: 1; stroke-dasharray: 3 2; }
+div.filter { margin: 0.6rem 0 0; font-size: 0.85rem; }
+div.stats { display: flex; flex-direction: column; font-size: 0.78rem; margin-top: 0.2rem; }
 div.legend { display: flex; flex-wrap: wrap; gap: 0.15rem 0.8rem; font-size: 0.78rem; margin-top: 0.25rem; }
 div.legend i { display: inline-block; width: 14px; height: 3px; margin-right: 0.3rem; vertical-align: middle; }
 p.src { font-size: 0.75rem; opacity: 0.75; margin-top: 0.2rem; }

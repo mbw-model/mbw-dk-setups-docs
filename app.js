@@ -53,45 +53,94 @@ function show(s) {
 }
 
 // #name opens a setup, #name/series opens it with that station's time series (series file without .json)
-const [startName, startSeries] = location.hash.slice(1).split("/");
+const [startName, startSeries, startFilter] = location.hash.slice(1).split("/");
 const start = setups.find(s => s.name === startName);
 // A time series as an SVG line chart in the panel (no library): observed and, once there, model.
 const lineColours = ["#0b1f4d", "#e07b39", "#1d6e86", "#9b59b6", "#3a9d5d", "#c0392b"];
+// Low-pass filter for hourly series: Godin's filter (running means over 24, 24 and 25 hours),
+// which removes the tides and other short-period variations; a running mean needs 80 % of its
+// values, else it gives a gap.
+let lowPass = startFilter === "lp";   // #setup/series/lp opens with the low-pass filter on
+let current = null;   // [setup, point] of the charts shown
+function runningMean(v, n) {
+  const out = new Array(v.length).fill(null), h = Math.floor(n / 2);
+  for (let i = 0; i < v.length; i++) {
+    let sum = 0, k = 0;
+    for (let j = i - h; j < i - h + n; j++) if (j >= 0 && j < v.length && v[j] !== null) { sum += v[j]; k++; }
+    if (k >= 0.8 * n) out[i] = sum / k;
+  }
+  return out;
+}
+const godin = v => runningMean(runningMean(runningMean(v, 24), 24), 25);
+
 async function plotSeries(s, p) {
-  history.replaceState(null, "", "#" + s.name + "/" + key(p));
+  current = [s, p];
+  history.replaceState(null, "", "#" + s.name + "/" + key(p) + (lowPass ? "/lp" : ""));
   const box = document.getElementById("chart");
   if (!box) return;
   box.innerHTML = "<p>Loading…</p>";
-  let html = "";
+  let html = `<div class="filter"><label><input type="checkbox" id="lowpass" ${lowPass ? "checked" : ""}>
+    low-pass (Godin filter, removes the tides; hourly series)</label></div>`;
   for (const file of p.series) {
-    try { html += chart(await (await fetch(`setups/${s.name}/series/${file}`)).json()); }
+    try { html += charts(await (await fetch(`setups/${s.name}/series/${file}`)).json()); }
     catch (e) { html += "<p>The time series could not be loaded.</p>"; }
   }
   box.innerHTML = html;
+  box.querySelector("#lowpass").addEventListener("change", e => { lowPass = e.target.checked; plotSeries(...current); });
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
-function chart(d) {
+// The chart of a file's series and, when its first series is observed, the differences of the
+// others to it (model minus observed) with their mean and RMS.
+function charts(d) {
+  const hourly = d.step_minutes <= 60;
+  const filter = lowPass && hourly;
+  const series = d.series.map(x => ({ label: x.label, values: filter ? godin(x.values) : x.values }));
+  const tag = filter ? ", low-pass" : "";
+  let html = chart(d, series, `${d.title} (${d.unit})${tag}`, series.map((x, j) => j));
+  if (series.length > 1 && /^observed/i.test(series[0].label)) {
+    const obs = series[0].values;
+    const diffs = series.slice(1).map(x => ({
+      label: x.label + " − observed",
+      values: x.values.map((v, i) => (v === null || obs[i] === null) ? null : v - obs[i]) }));
+    const stats = diffs.map(x => {
+      const v = x.values.filter(y => y !== null);
+      if (!v.length) return "";
+      const mean = v.reduce((a, b) => a + b, 0) / v.length;
+      const rms = Math.sqrt(v.reduce((a, b) => a + b * b, 0) / v.length);
+      return `<span>${esc(x.label)}: mean ${mean.toFixed(3)}, RMS ${rms.toFixed(3)} ${esc(d.unit)} (${v.length} values)</span>`;
+    }).join("");
+    html += chart(d, diffs, `Difference, model − observed (${d.unit})${tag}`, diffs.map((x, j) => j + 1), true)
+      .replace('<p class="src">', `<div class="stats">${stats}</div><p class="src">`);
+  }
+  return html;
+}
+
+function chart(d, series, title, colours, zeroLine = false) {
   const W = 340, H = 210, L = 44, R = 8, T = 26, B = 34;
-  const n = d.series[0].values.length, t0 = Date.parse(d.start + "Z"), dt = d.step_minutes * 60000;
-  const all = d.series.flatMap(x => x.values).filter(v => v !== null);
-  let lo = Math.min(...all), hi = Math.max(...all); const pad = 0.05 * (hi - lo || 1); lo -= pad; hi += pad;
+  const n = series[0].values.length, t0 = Date.parse(d.start + "Z"), dt = d.step_minutes * 60000;
+  const all = series.flatMap(x => x.values).filter(v => v !== null);
+  if (!all.length) return `<p>${esc(title)}: no values yet.</p>`;
+  let lo = Math.min(...all), hi = Math.max(...all);
+  if (zeroLine) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+  const pad = 0.05 * (hi - lo || 1); lo -= pad; hi += pad;
   const X = i => L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (hi - v) / (hi - lo);
-  let svg = `<svg viewBox="0 0 ${W} ${H}" class="chart"><text x="${L}" y="14" class="ct">${esc(d.title)} (${esc(d.unit)})</text>`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="chart"><text x="${L}" y="14" class="ct">${esc(title)}</text>`;
   const step = (hi - lo) / 4;
   for (let k = 0; k <= 4; k++) { const v = lo + k * step, y = Y(v);
     svg += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="grid"/><text x="${L - 4}" y="${y + 3}" class="yl">${v.toFixed(Math.abs(hi - lo) < 5 ? 2 : 1)}</text>`; }
+  if (zeroLine) svg += `<line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" class="zero"/>`;
   for (let i = 0; i < n; i++) { const t = new Date(t0 + i * dt);
     if (t.getUTCDate() === 1 && t.getUTCHours() === 0) { const x = X(i);
       svg += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" class="grid"/><text x="${x}" y="${H - B + 13}" class="xl">${t.toLocaleString("en", { month: "short", timeZone: "UTC" })} ${t.getUTCFullYear()}</text>`; } }
-  d.series.forEach((x, j) => {
+  series.forEach((x, j) => {
     let path = "", pen = false;
     x.values.forEach((v, i) => { if (v === null) { pen = false; return; } path += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); pen = true; });
-    svg += `<path d="${path}" fill="none" stroke="${lineColours[j % lineColours.length]}" stroke-width="1.2"/>`;
+    svg += `<path d="${path}" fill="none" stroke="${lineColours[colours[j] % lineColours.length]}" stroke-width="1.2"/>`;
   });
   svg += "</svg>";
-  const legend = d.series.map((x, j) =>
-    `<span><i style="background:${lineColours[j % lineColours.length]}"></i>${esc(x.label)}</span>`).join("");
+  const legend = series.map((x, j) =>
+    `<span><i style="background:${lineColours[colours[j] % lineColours.length]}"></i>${esc(x.label)}</span>`).join("");
   return svg + `<div class="legend">${legend}</div><p class="src">${esc(d.source)}</p>`;
 }
 
