@@ -35,6 +35,7 @@ p.src { font-size: 0.75rem; opacity: 0.75; margin-top: 0.2rem; }
 /* SPDX-FileCopyrightText: 2026 Bolding & Bruggeman ApS */
 /* SPDX-License-Identifier: EUPL-1.2 */
 
+.rivers-toggle { display: flex; gap: 0.4rem; align-items: flex-start; font-size: 0.85rem; margin: 0.5rem 0; }
 /* map layers (site/maps.js) */
 #maps select { width: 100%; padding: 0.2rem; font: inherit; }
 #maps .maprun { font-size: 0.8rem; color: #4a5a6a; margin: 0.2rem 0 0.4rem; }

@@ -28,6 +28,8 @@ const bounds = s => [[s.bbox[1], s.bbox[0]], [s.bbox[3], s.bbox[2]]];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const statusClass = s => s.status.split(" ")[0];
 let pointLayer = L.layerGroup().addTo(map);
+let riverLayer = L.layerGroup().addTo(map);   // the river network of the setup shown
+let showRivers = true;
 let shown = null;   // the setup the panel shows
 // All of Denmark (Bornholm included), whatever the setups cover
 const all = L.latLngBounds([[54.55, 8.05], [57.76, 15.20]]);
@@ -52,6 +54,7 @@ function overview() {
   outline(null);
   clearModelMap();
   pointLayer.clearLayers();
+  riverLayer.clearLayers();
   map.fitBounds(all, { padding: [20, 20] });
   panel.innerHTML = "<h2>Setups</h2>" + setups.map((s, i) =>
     `<div class="setup" data-i="${i}"><h3>${esc(s.title)}</h3><span class="status ${statusClass(s)}">${esc(s.status)}</span></div>`).join("");
@@ -65,6 +68,8 @@ function show(s) {
   clearModelMap();
   map.flyToBounds(bounds(s), { padding: [20, 20], duration: 1.2 });
   pointLayer.clearLayers();
+  riverLayer.clearLayers();
+  if (s.rivers) loadRivers(s);
   for (const p of s.points || []) {
     L.circleMarker([p.lat, p.lon], { radius: 6, color: "#0b1f4d", fillColor: "#ffd95a", fillOpacity: 1, weight: 2, bubblingMouseEvents: false })
       .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.kind || "")}${p.series ? "<br><i>time series in the panel</i>" : ""}`)
@@ -77,13 +82,63 @@ function show(s) {
   panel.innerHTML = `<button class="back">← All setups</button><h2>${esc(s.title)}</h2>
     <span class="status ${statusClass(s)}">${esc(s.status)}</span><p>${esc(s.summary || "")}</p>
     ${s.maps ? '<div id="maps"></div>' : ""}
+    ${s.rivers ? `<label class="rivers-toggle"><input type="checkbox" ${showRivers ? "checked" : ""}> River network (mbw-network: branches, nodes, weirs, lateral inflows)</label>` : ""}
     ${pts ? "<h3>Stations and places</h3><ul>" + pts + "</ul>" : ""}<div id="chart"></div>${figs}`;
   if (s.maps) initModelMaps(s, panel.querySelector("#maps"), wantMap);
   wantMap = null;
+  const rt = panel.querySelector(".rivers-toggle input");
+  if (rt) rt.addEventListener("change", () => {
+    showRivers = rt.checked;
+    showRivers ? riverLayer.addTo(map) : riverLayer.remove();
+  });
   panel.querySelector(".back").addEventListener("click", overview);
   panel.querySelectorAll("a[data-p]").forEach(a => a.addEventListener("click", e => {
     e.preventDefault(); plotSeries(s, s.points[+a.dataset.p]); }));
   history.replaceState(null, "", "#" + s.name);
+}
+
+// The river network: branches as lines, nodes (flow = upstream discharge, head = fixed level
+// at the mouth, junction), links (weirs) and lateral inflows as points; a popup for each.
+const nodeStyle = {
+  flow: { radius: 5, fillColor: "#3a9d5d" }, head: { radius: 5, fillColor: "#0b1f4d" },
+  junction: { radius: 3, fillColor: "#ffffff" },
+};
+const fmt = (v, d = 2) => v === undefined || v === null ? "" : (+v).toFixed(d);
+function riverPopup(p) {
+  if (p.kind === "branch")
+    return `<b>${esc(p.name)}</b> (branch)<br>${esc(p.from)} → ${esc(p.to)}<br>${fmt(p.length_km)} km, ${esc(p.cells)} cells`
+      + (p.bed ? `<br>bed ${fmt(p.bed[0])} → ${fmt(p.bed[1])} m DVR90` : "");
+  if (p.kind === "node")
+    return `<b>${esc(p.name)}</b> (${esc(p.type)} node)`
+      + (p.discharge !== undefined ? `<br>discharge ${fmt(p.discharge, 3)} m³/s (constant quick-look value; runs use the gauge series)` : "")
+      + (p.level !== undefined ? `<br>level ${fmt(p.level)} m` : "");
+  if (p.kind === "link")
+    return `<b>${esc(p.name)}</b> (${esc(p.type)})` + (p.crest !== undefined ? `<br>crest ${fmt(p.crest)} m, width ${fmt(p.width, 1)} m` : "");
+  return `<b>${esc(p.name)}</b> (lateral inflow into ${esc(p.branch)})<br>${fmt(p.discharge, 3)} m³/s`;
+}
+const riverCache = new Map();
+function loadRivers(s) {
+  const draw = gj => {
+    if (shown !== s) return;   // another setup was opened meanwhile
+    L.geoJSON(gj, {
+      filter: f => f.properties.kind === "branch",
+      style: { color: "#1f78b4", weight: 3, opacity: 0.9 },
+      onEachFeature: (f, l) => l.bindPopup(riverPopup(f.properties)).bindTooltip(f.properties.name, { sticky: true }),
+    }).addTo(riverLayer);
+    const order = { tributary: 0, node: 1, link: 2 };
+    const pts = gj.features.filter(f => f.properties.kind !== "branch").sort((a, b) => order[a.properties.kind] - order[b.properties.kind]);
+    for (const f of pts) {
+      const p = f.properties, [lon, lat] = f.geometry.coordinates;
+      const o = p.kind === "tributary" ? { radius: 2.5, fillColor: "#8ecae6", color: "#1f78b4", weight: 1 }
+        : p.kind === "link" ? { radius: 6, fillColor: "#e07b39", color: "#0b1f4d", weight: 2 }
+        : { color: "#0b1f4d", weight: 1.5, ...(nodeStyle[p.type] || nodeStyle.junction) };
+      L.circleMarker([lat, lon], { fillOpacity: 1, bubblingMouseEvents: false, ...o })
+        .bindPopup(riverPopup(p)).addTo(riverLayer);
+    }
+  };
+  if (riverCache.has(s.name)) return draw(riverCache.get(s.name));
+  fetch(`setups/${s.name}/rivers.geojson`).then(r => r.json()).then(gj => { riverCache.set(s.name, gj); draw(gj); })
+    .catch(e => console.log("rivers", s.name, e));
 }
 
 // #name opens a setup, #name/series opens it with that station's time series (series file without .json)
