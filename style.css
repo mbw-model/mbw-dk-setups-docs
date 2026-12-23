@@ -19,6 +19,14 @@ main { flex: 1; display: flex; min-height: 0; }
 #panel img { width: 100%; margin: 0.4rem 0; border: 1px solid var(--mist); }
 #panel ul { padding-left: 1.1rem; }
 button.back { background: var(--blue); color: white; border: 0; padding: 0.35rem 0.8rem; cursor: pointer; border-radius: 2px; margin-bottom: 0.8rem; }
+svg.chart { width: 100%; background: white; border: 1px solid var(--mist); margin-top: 0.6rem; }
+svg.chart .grid { stroke: #dfeff4; stroke-width: 1; }
+svg.chart text { font-size: 9px; fill: var(--navy); }
+svg.chart .ct { font-size: 10px; font-weight: 600; }
+svg.chart .yl { text-anchor: end; }
+svg.chart .xl { text-anchor: middle; }
+svg.chart .lg { text-anchor: end; font-weight: 600; }
+p.src { font-size: 0.75rem; opacity: 0.75; margin-top: 0.2rem; }
 @media (max-width: 800px) { main { flex-direction: column-reverse; } #panel { width: auto; height: 45vh; } }
 /* SPDX-FileCopyrightText: 2026 Bolding & Bruggeman ApS */
 /* SPDX-License-Identifier: EUPL-1.2 */

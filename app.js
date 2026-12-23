@@ -33,19 +33,63 @@ function show(s) {
   pointLayer.clearLayers();
   for (const p of s.points || []) {
     L.circleMarker([p.lat, p.lon], { radius: 6, color: "#0b1f4d", fillColor: "#ffd95a", fillOpacity: 1, weight: 2 })
-      .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.kind || "")}`).addTo(pointLayer);
+      .bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.kind || "")}${p.series ? "<br><i>time series in the panel</i>" : ""}`)
+      .on("click", () => { if (p.series) plotSeries(s, p); })
+      .addTo(pointLayer);
   }
   const figs = (s.figures || []).map(f => `<img src="setups/${esc(s.name)}/${esc(f)}" alt="${esc(f)}">`).join("");
-  const pts = (s.points || []).map(p => `<li>${esc(p.name)}</li>`).join("");
+  const pts = (s.points || []).map((p, i) => p.series
+    ? `<li><a href="#" data-p="${i}">${esc(p.name)}</a></li>` : `<li>${esc(p.name)}</li>`).join("");
   panel.innerHTML = `<button class="back">← All setups</button><h2>${esc(s.title)}</h2>
     <span class="status ${statusClass(s)}">${esc(s.status)}</span><p>${esc(s.summary || "")}</p>
-    ${pts ? "<h3>Stations and places</h3><ul>" + pts + "</ul>" : ""}${figs}`;
+    ${pts ? "<h3>Stations and places</h3><ul>" + pts + "</ul>" : ""}<div id="chart"></div>${figs}`;
   panel.querySelector(".back").addEventListener("click", overview);
+  panel.querySelectorAll("a[data-p]").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault(); plotSeries(s, s.points[+a.dataset.p]); }));
   history.replaceState(null, "", "#" + s.name);
 }
 
-const start = setups.find(s => "#" + s.name === location.hash);
+// #name opens a setup, #name/series opens it with that station's time series (series file without .json)
+const [startName, startSeries] = location.hash.slice(1).split("/");
+const start = setups.find(s => s.name === startName);
+// A time series as an SVG line chart in the panel (no library): observed and, once there, model.
+const lineColours = ["#0b1f4d", "#e07b39", "#1d6e86", "#9b59b6"];
+async function plotSeries(s, p) {
+  history.replaceState(null, "", "#" + s.name + "/" + p.series.replace(/\.json$/, ""));
+  const box = document.getElementById("chart");
+  if (!box) return;
+  box.innerHTML = "<p>Loading…</p>";
+  let d;
+  try { d = await (await fetch(`setups/${s.name}/series/${p.series}`)).json(); }
+  catch (e) { box.innerHTML = "<p>The time series could not be loaded.</p>"; return; }
+  const W = 340, H = 210, L = 44, R = 8, T = 26, B = 34;
+  const n = d.series[0].values.length, t0 = Date.parse(d.start + "Z"), dt = d.step_minutes * 60000;
+  const all = d.series.flatMap(x => x.values).filter(v => v !== null);
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = 0.05 * (hi - lo || 1); lo -= pad; hi += pad;
+  const X = i => L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (hi - v) / (hi - lo);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="chart"><text x="${L}" y="14" class="ct">${esc(d.title)} (${esc(d.unit)})</text>`;
+  const step = (hi - lo) / 4;
+  for (let k = 0; k <= 4; k++) { const v = lo + k * step, y = Y(v);
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="grid"/><text x="${L - 4}" y="${y + 3}" class="yl">${v.toFixed(Math.abs(hi - lo) < 5 ? 2 : 1)}</text>`; }
+  for (let i = 0; i < n; i++) { const t = new Date(t0 + i * dt);
+    if (t.getUTCDate() === 1 && t.getUTCHours() === 0) { const x = X(i);
+      svg += `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}" class="grid"/><text x="${x}" y="${H - B + 13}" class="xl">${t.toLocaleString("en", { month: "short", timeZone: "UTC" })} ${t.getUTCFullYear()}</text>`; } }
+  d.series.forEach((x, j) => {
+    let path = "", pen = false;
+    x.values.forEach((v, i) => { if (v === null) { pen = false; return; } path += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); pen = true; });
+    svg += `<path d="${path}" fill="none" stroke="${lineColours[j % 4]}" stroke-width="1.2"/>`;
+    svg += `<text x="${W - R - 4}" y="${T + 12 + 12 * j}" class="lg" fill="${lineColours[j % 4]}">${esc(x.label)}</text>`;
+  });
+  svg += "</svg>";
+  box.innerHTML = svg + `<p class="src">${esc(d.source)}</p>`;
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
 overview();
-if (start) show(start);
+if (start) {
+  show(start);
+  const p = (start.points || []).find(p => p.series && p.series.replace(/\.json$/, "") === startSeries);
+  if (p) plotSeries(start, p);
+}
 // SPDX-FileCopyrightText: 2026 Bolding & Bruggeman ApS
 // SPDX-License-Identifier: EUPL-1.2
